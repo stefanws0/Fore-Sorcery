@@ -99,3 +99,25 @@ func test_effect_preview_finds_boosted_clubs() -> void:
 	assert_int(ctx.bonuses.size()).is_equal(1)
 	assert_that(ctx.bonuses[0]["stat"]).is_equal(&"power")
 	assert_int(ctx.bonuses[0]["amount"]).is_equal(15)
+
+
+func test_neighbours_at_previews_a_spot_without_placing() -> void:
+	bag.place(sword, Vector2i(0, 0))
+	assert_array(bag.neighbours_at(stone, Vector2i(1, 2))).contains_exactly([sword])
+	assert_array(bag.neighbours_at(stone, Vector2i(3, 3))).is_empty()
+	assert_bool(bag.contains(stone)).is_false()
+
+
+func test_links_at_reports_both_directions() -> void:
+	var mace := GearInstance.new(TestGear.club(&"t:mace", [Vector2i.ZERO], [&"club", &"blunt"]))
+	bag.place(sword, Vector2i(0, 0))
+	bag.place(mace, Vector2i(2, 0))
+	# whetstone dragged between the sword and the mace
+	var links: Dictionary = bag.links_at(stone, Vector2i(1, 0))
+	assert_array(links["touching"]).contains_exactly([sword, mace])
+	assert_array(links["boosts"]).contains_exactly([sword])  # only bladed
+	assert_array(links["boosted_by"]).is_empty()
+	# and from the sword's point of view, once the stone is placed
+	bag.place(stone, Vector2i(1, 0))
+	var sword_links: Dictionary = bag.links_at(sword, sword.cell)
+	assert_array(sword_links["boosted_by"]).contains_exactly([stone])

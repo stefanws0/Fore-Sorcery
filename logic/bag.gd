@@ -102,11 +102,16 @@ func remove(gear: GearInstance) -> bool:
 ## order: top row first, then left to right. That fixed order matters in
 ## week 2, when StatSheet applies bonuses and must be deterministic.
 func neighbours_of(gear: GearInstance) -> Array[GearInstance]:
-	var result: Array[GearInstance] = []
 	if not contains(gear):
-		return result
-	var own: Array[Vector2i] = occupied_by(gear)
-	for c: Vector2i in own:
+		return []
+	return neighbours_at(gear, gear.cell)
+
+
+## Pieces that `gear` WOULD touch if it sat at `anchor`. Used to preview a
+## drop before it happens. `gear` itself is never its own neighbour.
+func neighbours_at(gear: GearInstance, anchor: Vector2i, rotation: int = -1) -> Array[GearInstance]:
+	var result: Array[GearInstance] = []
+	for c: Vector2i in cells_for(gear, anchor, rotation):
 		for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
 			var other: GearInstance = piece_at(c + d)
 			if other != null and other != gear and not result.has(other):
@@ -118,8 +123,27 @@ func neighbours_of(gear: GearInstance) -> Array[GearInstance]:
 ## Runs every effect of `gear` against its current neighbours and returns
 ## the context, so callers can see who it would boost and by how much.
 func effect_preview(gear: GearInstance) -> EffectContext:
-	var ctx := EffectContext.new(gear, neighbours_of(gear))
-	for e: GearEffect in gear.def.effects:
+	return Bag.run_effects(gear, neighbours_of(gear))
+
+
+## How `gear` would relate to the pieces around `anchor`:
+## { "boosts": pieces it would boost, "boosted_by": pieces that would boost
+## it, "touching": every piece it would touch }. Works for a piece being
+## dragged (not yet at `anchor`) as well as for one already placed there.
+func links_at(gear: GearInstance, anchor: Vector2i) -> Dictionary:
+	var touching: Array[GearInstance] = neighbours_at(gear, anchor)
+	var boosts: Array[GearInstance] = Bag.run_effects(gear, touching).boosted_targets()
+	var boosted_by: Array[GearInstance] = []
+	for n: GearInstance in touching:
+		var just_me: Array[GearInstance] = [gear]
+		if Bag.run_effects(n, just_me).boosted_targets().has(gear):
+			boosted_by.append(n)
+	return { "touching": touching, "boosts": boosts, "boosted_by": boosted_by }
+
+
+static func run_effects(source: GearInstance, neighbours: Array[GearInstance]) -> EffectContext:
+	var ctx := EffectContext.new(source, neighbours)
+	for e: GearEffect in source.def.effects:
 		if e != null:
 			e.apply(ctx)
 	return ctx

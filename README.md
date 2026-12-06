@@ -16,8 +16,8 @@ built to answer two questions: *is packing the bag fun?* and *is the bet tense?*
 | Week | What | State |
 | --- | --- | --- |
 | 1 | Project, gear as data, bag grid with drag and drop, neighbour highlight, gdUnit4 tests | done |
-| 2 | Hole, HoleSim with seeded shots, StatSheet, flat strip replay | next |
-| 3 | Match loop: purse, stakes, press, big shot, bog witch, run log | |
+| 2 | Hole, HoleSim with seeded shots, StatSheet, flat strip replay, golden seeds | done |
+| 3 | Match loop: purse, stakes, press, big shot, bog witch, run log | next |
 | 4 | Shop, last five gear, 1,000-hole check, tuning, browser build | |
 
 ## Getting started (Windows)
@@ -32,7 +32,13 @@ built to answer two questions: *is packing the bag fun?* and *is the bet tense?*
 3. Press **F5** (or the play button) to run. A fixed seed can be passed from the
    command line: `Godot_v4.7.2-stable_win64.exe --path . -- --seed=1234`.
 
-**What you can do in week 1:** drag the five starting pieces from the tray into
+**What you can do so far:** pack the bag (below), watch the "Clubs in the bag"
+panel update as boosts change, then press **Play hole 1**. The golfer plays the
+hole on a flat strip; **Replay** plays it again with the same dice (always the
+same result for the same bag), **Back to bag** lets you repack and try again.
+Moving the whetstone next to the greatsword adds 15 paces to every drive.
+
+**Packing:** drag the five starting pieces from the tray into
 the 5 by 4 bag and back out, right-click to rotate, and hover a piece to see
 what it touches. Green outline: the hovered piece boosts it. Gold: it boosts the
 hovered piece. Grey: touching, no effect. Overlapping or out-of-bounds drops are
@@ -57,6 +63,44 @@ Inside the editor there is also a **GdUnit** panel (bottom dock) with a run
 button, the equivalent of running PHPUnit from your IDE. GitHub Actions runs the
 same suite on every push and pull request (`.github/workflows/tests.yml`).
 
+## Scripted playtests
+
+`tests/playtest/` holds playtests that drive the real game with a simulated
+mouse and save screenshots (not part of the unit suite). Each week has one:
+
+```bat
+Godot_v4.7.2-stable_win64_console.exe --path . -s res://tests/playtest/week2_hole.gd -- --seed=11 --out=C:\temp\playtest
+```
+
+A window opens and you can watch it play. On Linux, run the same command under
+`xvfb-run -a -s "-screen 0 1280x720x24"` with `--rendering-driver opengl3`.
+
+## How a hole is played (week 2 rules)
+
+All numbers live in `content/core/hole_rules.tres`.
+
+1. The golfer picks the club whose distance best fits what is left, skipping
+   clubs that would likely land in water (laying up instead) and never repeating
+   a club that just splashed from the same spot.
+2. Distance is a roll between the club's min and max, minus 25% out of the rough
+   (unless the club ignores rough), plus wind (unless it ignores wind). If that
+   would fly past the cup the golfer eases off and lands near it.
+3. An accuracy roll decides whether the ball holds its line; a miss drifts into
+   the rough beside it.
+4. Water: one penalty stroke and the ball is played again from the same spot.
+5. On the green the putter holes out at its accuracy; a miss leaves a tap-in.
+
+`StatSheet` works out each club's final numbers first: base stats, then flat
+bonuses (grid order, top-left first), then percent bonuses, then flags. Every
+bonus remembers its source, which is what the "(+15 Whetstone)" text shows.
+`HoleSim` returns a list of `ShotEvent`s; the strip only replays that list.
+
+**Golden replays** (`tests/unit/golden_replay_test.gd`) record five seeds with a
+fixed test bag. If a rule change alters any of them the test fails and prints the
+difference. When the change is intended, regenerate and review the diff in git:
+`UPDATE_GOLDEN=1 ./run_tests.sh -a res://tests/unit/golden_replay_test.gd`
+(the snapshot-testing pattern, like `--update-snapshots` in PHP snapshot libraries).
+
 ## How the project is laid out, in Symfony terms
 
 ```
@@ -72,8 +116,9 @@ tests/unit/       gdUnit4 tests (tests/)
 | Symfony idea | Here |
 | --- | --- |
 | Entity / fixture | `GearDef`, a `Resource` saved as a `.tres` file per gear piece, edited in the Inspector |
-| `config/services.yaml` parameters | `content/core/run_config.tres` (bag size, starting gold, starting gear) |
-| Service with injected dependencies | `Bag`, `RngStreams`, `ContentLint` in `logic/`: plain classes, no scene, given what they need from outside |
+| `config/services.yaml` parameters | `content/core/run_config.tres` (bag size, starting gold, starting gear) and `hole_rules.tres` (every hole and shot number) |
+| Router | `Main.go_to(&"hole")`: screens emit `navigate(name)`, Main swaps the screen |
+| Service with injected dependencies | `Bag`, `StatSheet`, `HoleSim`, `RngStreams` in `logic/`: plain classes, no scene, given what they need (bag, rules, random generator) from outside |
 | Controller + Twig template | A scene (`.tscn`) plus its script: shows state, forwards clicks to a service, holds no rules |
 | Constructor injection | Every screen gets `setup(run_state)` before it enters the tree |
 | EventDispatcher | `Events` autoload for a few run-wide signals; local signals (`Bag.changed`) for everything else |

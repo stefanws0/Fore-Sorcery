@@ -27,6 +27,15 @@ static func derive_seed(p_run_seed: int, stream_name: StringName) -> int:
 	return ("%d:%s" % [p_run_seed, stream_name]).hash()
 
 
+## A fresh generator for one hole of one concern, e.g. for_hole(&"shots", 0).
+## Replaying the same hole with the same bag therefore gives the same shots,
+## and changing the bag is the only thing that can change them.
+func for_hole(stream_name: StringName, hole_index: int) -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = RngStreams.derive_seed(run_seed, StringName("%s#%d" % [stream_name, hole_index]))
+	return rng
+
+
 func _make(stream_name: StringName) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = RngStreams.derive_seed(run_seed, stream_name)

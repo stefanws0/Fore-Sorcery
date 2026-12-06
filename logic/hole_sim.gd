@@ -1,0 +1,201 @@
+## Plays one hole for one golfer and returns what happened as a list of
+## ShotEvents. The random generator is handed in (dependency injection), so
+## the same seed, bag and hole always give the same list.
+class_name HoleSim
+extends RefCounted
+
+## A ball this close (in paces) always drops: the tap-in after a missed putt.
+const TAP_IN := 1
+
+var rng: RandomNumberGenerator
+var rules: HoleRules
+
+
+func _init(p_rng: RandomNumberGenerator = null, p_rules: HoleRules = null) -> void:
+	rng = p_rng if p_rng != null else RandomNumberGenerator.new()
+	rules = p_rules if p_rules != null else HoleRules.new()
+
+
+func play(sheet: StatSheet, hole: Hole) -> Array[ShotEvent]:
+	var events: Array[ShotEvent] = []
+	var remaining: int = hole.length
+	var lie: StringName = &"tee"
+	var strokes: int = 0
+	var splashed: Array[ClubStats] = []
+	while true:
+		if strokes >= rules.max_strokes:
+			var up := ShotEvent.new()
+			up.kind = ShotEvent.Kind.PICKED_UP
+			up.stroke = strokes
+			up.from_remaining = remaining
+			up.to_remaining = remaining
+			up.text = "Picks the ball up after %d strokes." % strokes
+			events.append(up)
+			break
+		var e: ShotEvent
+		if lie == Hole.GREEN:
+			e = _putt(sheet, remaining)
+		else:
+			e = _shot(sheet, hole, remaining, lie, splashed)
+		strokes += 1
+		if e.kind == ShotEvent.Kind.WATER:
+			strokes += rules.water_penalty_strokes
+			for c: ClubStats in sheet.clubs:
+				if c.gear.def.id == e.club_id:
+					splashed.append(c)
+		else:
+			splashed.clear()
+		e.stroke = strokes
+		events.append(e)
+		remaining = e.to_remaining
+		lie = e.lie_after
+		if remaining == 0:
+			var done := ShotEvent.new()
+			done.kind = ShotEvent.Kind.HOLED
+			done.stroke = strokes
+			done.text = "In the cup in %d." % strokes
+			events.append(done)
+			break
+	return events
+
+
+static func strokes_of(events: Array[ShotEvent]) -> int:
+	return 0 if events.is_empty() else events[events.size() - 1].stroke
+
+
+## The club whose distance best fits what is left: among clubs that can
+## reach, the one whose average is closest; if none can reach, the longest.
+## The golfer avoids clubs that would likely end in water (lays up short of
+## the hazard instead) and never repeats a club that just splashed from this
+## spot. Risky clubs are only used when nothing else is left.
+func pick_club(sheet: StatSheet, remaining: int, hole: Hole = null, lie: StringName = &"tee", splashed: Array[ClubStats] = []) -> ClubStats:
+	var dry: Array[ClubStats] = []
+	var wet: Array[ClubStats] = []
+	for c: ClubStats in sheet.long_clubs():
+		if splashed.has(c) or (hole != null and _likely_wet(c, remaining, hole, lie)):
+			wet.append(c)
+		else:
+			dry.append(c)
+	var choice: ClubStats = HoleSim._best_fit(dry, absi(remaining))
+	if choice == null:
+		choice = HoleSim._best_fit(wet, absi(remaining))
+	return choice if choice != null else sheet.putter()
+
+
+static func _best_fit(candidates: Array[ClubStats], distance: int) -> ClubStats:
+	var best: ClubStats = null
+	var longest: ClubStats = null
+	for c: ClubStats in candidates:
+		if longest == null or c.power_max > longest.power_max:
+			longest = c
+		if c.power_max >= distance:
+			if best == null or absi(c.average_power() - distance) < absi(best.average_power() - distance):
+				best = c
+	return best if best != null else longest
+
+
+## True when at least two of the club's short, average and long shots
+## would land in water from here.
+func _likely_wet(c: ClubStats, remaining: int, hole: Hole, lie: StringName) -> bool:
+	if c.has_flag(&"over_water"):
+		return false
+	var wet: int = 0
+	for power: int in [c.power_min, c.average_power(), c.power_max]:
+		if _landing_zone(c, power, remaining, hole, lie) == Hole.WATER:
+			wet += 1
+	return wet >= 2
+
+
+func _landing_zone(c: ClubStats, power: int, remaining: int, hole: Hole, lie: StringName) -> StringName:
+	var carry: int = power
+	if lie == Hole.ROUGH and not c.has_flag(&"ignore_rough"):
+		carry = carry * (100 - rules.rough_penalty_percent) / 100
+	if not c.has_flag(&"ignore_wind"):
+		carry += hole.wind
+	if carry >= absi(remaining):
+		return Hole.GREEN  # eased onto the green
+	var left: int = remaining - carry if remaining > 0 else remaining + carry
+	return hole.zone_for_remaining(left)
+
+
+func _shot(sheet: StatSheet, hole: Hole, remaining: int, lie: StringName, splashed: Array[ClubStats]) -> ShotEvent:
+	var club: ClubStats = pick_club(sheet, remaining, hole, lie, splashed)
+	var e := _event_for(club, remaining, lie)
+	if club == null:
+		e.text = "No club in the bag! A penalty stroke."
+		e.to_remaining = remaining
+		e.lie_after = lie
+		return e
+	var target: int = absi(remaining)
+	var rolled: int = rng.randi_range(club.power_min, club.power_max)
+	if lie == Hole.ROUGH and not club.has_flag(&"ignore_rough"):
+		rolled = rolled * (100 - rules.rough_penalty_percent) / 100
+	if not club.has_flag(&"ignore_wind"):
+		rolled += hole.wind
+	var carry: int = rolled
+	var eased: bool = false
+	if rolled > target:
+		# short chips land closer: never more than half the distance off
+		var ease: int = clampi(club.power_max * rules.ease_spread_percent / 100, 1, maxi(1, target / 2))
+		carry = target + rng.randi_range(-ease, ease)
+		eased = true
+	carry = maxi(carry, 1)
+	e.carry = carry
+	e.on_line = rng.randi_range(1, 100) <= club.accuracy
+	# shots always travel toward the cup, from either side
+	var new_remaining: int = remaining - carry if remaining > 0 else remaining + carry
+	var zone: StringName = hole.zone_for_remaining(new_remaining)
+	if not e.on_line and zone != Hole.WATER and new_remaining != 0:
+		zone = Hole.ROUGH
+	if zone == Hole.WATER and club.has_flag(&"over_water"):
+		zone = Hole.FAIRWAY
+	if zone == Hole.WATER:
+		e.kind = ShotEvent.Kind.WATER
+		e.to_remaining = remaining
+		e.lie_after = lie
+		e.text = "%s, %d paces... into the water! +%d stroke, replays from the same spot." % [club.display_name(), carry, rules.water_penalty_strokes]
+		return e
+	e.to_remaining = new_remaining
+	e.lie_after = zone
+	var how: String = "eases it" if eased else "hits it"
+	var where: String = "into the cup!" if new_remaining == 0 else "to the %s, %d left" % [zone, absi(new_remaining)]
+	var line: String = "" if e.on_line or new_remaining == 0 else " Off line."
+	e.text = "%s: %s %d paces %s%s" % [club.display_name(), how, carry, where, line]
+	return e
+
+
+func _putt(sheet: StatSheet, remaining: int) -> ShotEvent:
+	var club: ClubStats = sheet.putter()
+	var chance: int
+	if club != null:
+		chance = club.accuracy
+	else:
+		club = pick_club(sheet, 0)
+		chance = 0 if club == null else club.accuracy / 2
+	var e := _event_for(club, remaining, Hole.GREEN)
+	e.kind = ShotEvent.Kind.PUTT
+	e.carry = absi(remaining)
+	e.lie_after = Hole.GREEN
+	var putter_name: String = "No putter" if club == null else club.display_name()
+	if absi(remaining) <= TAP_IN:
+		e.to_remaining = 0
+		e.text = "%s: taps it in." % putter_name
+		return e
+	e.on_line = rng.randi_range(1, 100) <= chance
+	if e.on_line:
+		e.to_remaining = 0
+		e.text = "%s: rolls it in from %d." % [putter_name, absi(remaining)]
+	else:
+		e.to_remaining = TAP_IN
+		e.text = "%s: lips out from %d, leaves a tap-in." % [putter_name, absi(remaining)]
+	return e
+
+
+func _event_for(club: ClubStats, remaining: int, lie: StringName) -> ShotEvent:
+	var e := ShotEvent.new()
+	e.from_remaining = remaining
+	e.lie_before = lie
+	if club != null:
+		e.club_id = club.gear.def.id
+		e.club_name = club.display_name()
+	return e
