@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="GearDef" format=3]
+
+[ext_resource type="Script" path="res://logic/gear_effect.gd" id="1_24vsv"]
+[ext_resource type="Script" path="res://logic/gear_def.gd" id="2_pfwgm"]
+
+[resource]
+script = ExtResource("2_pfwgm")
+id = &"core:dagger_putter"
+display_name = "Dagger putter"
+tags = Array[StringName]([&"club", &"bladed", &"putter"])
+power_min = 1
+power_max = 30
+accuracy = 80
+price = 4
+color = Color(0.4, 0.55, 0.75, 1)
