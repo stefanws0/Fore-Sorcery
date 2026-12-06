@@ -7,7 +7,7 @@
 script = ExtResource("2_pfwgm")
 id = &"core:dagger_putter"
 display_name = "Dagger putter"
-tags = Array[StringName]([&"club", &"bladed", &"putter"])
+tags = Array[StringName]([&"club", &"dagger", &"putter"])
 power_min = 1
 power_max = 30
 accuracy = 80

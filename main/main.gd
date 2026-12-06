@@ -1,15 +1,26 @@
-## Entry scene. Starts a run and shows the bag screen.
+## Entry scene. Starts a run and shows the bag screen. Screens ask to move
+## on by emitting `navigate(screen_name)`; Main maps names to scenes, like a
+## tiny router.
 ## Pass a fixed seed to replay a run: godot --path . -- --seed=1234
 extends Control
 
-const BAG_SCREEN: PackedScene = preload("res://features/bag/bag_screen.tscn")
+const SCREENS: Dictionary[StringName, PackedScene] = {
+	&"bag": preload("res://features/bag/bag_screen.tscn"),
+	&"hole": preload("res://features/hole/hole_screen.tscn"),
+}
 
 @onready var _host: ScreenHost = %ScreenHost
 
 
 func _ready() -> void:
-	var run_state: RunState = Game.start_run(_seed_from_args())
-	_host.show_screen(BAG_SCREEN, run_state)
+	Game.start_run(_seed_from_args())
+	go_to(&"bag")
+
+
+func go_to(screen_name: StringName) -> void:
+	var screen: Control = _host.show_screen(SCREENS[screen_name], Game.run_state)
+	if screen.has_signal(&"navigate"):
+		screen.connect(&"navigate", go_to)
 
 
 func _seed_from_args() -> int:

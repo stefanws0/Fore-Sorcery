@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="HoleRules" format=3]
+
+[ext_resource type="Script" path="res://logic/hole_rules.gd" id="1_07dgl"]
+
+[resource]
+script = ExtResource("1_07dgl")
