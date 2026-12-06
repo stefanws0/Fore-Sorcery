@@ -17,6 +17,7 @@ built to answer two questions: *is packing the bag fun?* and *is the bet tense?*
 | --- | --- | --- |
 | 1 | Project, gear as data, bag grid with drag and drop, neighbour highlight, gdUnit4 tests | done |
 | 2 | Hole, HoleSim with seeded shots, StatSheet, flat strip replay, golden seeds | done |
+| 2b | Duel prototype: two balls race one hole vs the Bog Witch, gear triggers and chains, bags light up, purses drain | done |
 | 3 | Match loop: purse, stakes, press, big shot, bog witch, run log | next |
 | 4 | Shop, last five gear, 1,000-hole check, tuning, browser build | |
 
@@ -69,11 +70,38 @@ same suite on every push and pull request (`.github/workflows/tests.yml`).
 mouse and save screenshots (not part of the unit suite). Each week has one:
 
 ```bat
-Godot_v4.7.2-stable_win64_console.exe --path . -s res://tests/playtest/week2_hole.gd -- --seed=11 --out=C:\temp\playtest
+Godot_v4.7.2-stable_win64_console.exe --path . -s res://tests/playtest/duel_playtest.gd -- --seed=1234 --out=C:\temp\playtest
 ```
 
 A window opens and you can watch it play. On Linux, run the same command under
 `xvfb-run -a -s "-screen 0 1280x720x24"` with `--rendering-driver opengl3`.
+
+## The duel (Bazaar-feel prototype)
+
+Press **Tee off** and both balls race the same hole. Whoever is farther from
+the cup plays next. Every stroke costs 1 gold into the pot; the winner takes
+the pot plus the stake (5, 8, 12), a halved hole splits the pot. Lose all
+your gold and the run is over.
+
+Gear can **fire** during play (`logic/effects/trigger_effect.gd`). A trigger
+is "when X happens, do Y" set in the `.tres`, like a Symfony event listener
+whose event and arguments live in YAML:
+
+- `trigger`: swing, miss, crit, water, holed, hole_start, stroke,
+  neighbour_fired, rival_miss
+- `listens_to`: self, touching, any
+- `action`: carry, crit, sharpen, save, gold, steal, boost_next
+
+`neighbour_fired` is what makes chains: whetstone sharpens the greatsword,
+the ember rune next to the whetstone hears it fire and boosts the next shot,
+the crit wakes the gambler's coin. `TriggerEngine` caps chains at
+`MAX_CHAIN` hops so two pieces can never loop forever. The sim still only
+returns events; `features/duel/duel_screen.gd` replays them, flashing the
+piece that fired and moving the purse bars.
+
+Rivals are data too (`content/core/rivals/bog_witch.tres`): a purse, a bag
+written as `"gear_id@x,y/rotation"` lines, and a bent rule (`flood` turns a
+fairway stretch into water each hole). Playtest: `duel_playtest.gd`.
 
 ## How a hole is played (week 2 rules)
 

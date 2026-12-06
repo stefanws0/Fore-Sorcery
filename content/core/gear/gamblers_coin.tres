@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GearDef" format=3]
+
+[ext_resource type="Script" path="res://logic/gear_effect.gd" id="1_tc7s0"]
+[ext_resource type="Script" path="res://logic/effects/trigger_effect.gd" id="2_mcuvm"]
+[ext_resource type="Script" path="res://logic/gear_def.gd" id="3_tmner"]
+
+[sub_resource type="Resource" id="Resource_6iiev"]
+script = ExtResource("2_mcuvm")
+trigger = &"crit"
+action = &"gold"
+amount = 4
+description = "When a touching club crits, win 4 gold."
+
+[resource]
+script = ExtResource("3_tmner")
+id = &"core:gamblers_coin"
+display_name = "Gambler's coin"
+kind = 1
+tags = Array[StringName]([&"charm"])
+price = 6
+effects = Array[ExtResource("1_tc7s0")]([SubResource("Resource_6iiev")])
+color = Color(0.95, 0.85, 0.35, 1)

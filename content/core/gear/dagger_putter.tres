@@ -1,10 +1,20 @@
 [gd_resource type="Resource" script_class="GearDef" format=3]
 
-[ext_resource type="Script" path="res://logic/gear_effect.gd" id="1_24vsv"]
-[ext_resource type="Script" path="res://logic/gear_def.gd" id="2_pfwgm"]
+[ext_resource type="Script" path="res://logic/gear_effect.gd" id="1_pfwgm"]
+[ext_resource type="Script" path="res://logic/effects/trigger_effect.gd" id="2_mu3js"]
+[ext_resource type="Script" path="res://logic/gear_def.gd" id="3_w7r5n"]
+
+[sub_resource type="Resource" id="Resource_pgjdx"]
+script = ExtResource("2_mu3js")
+trigger = &"holed"
+listens_to = &"self"
+min_distance = 8
+action = &"gold"
+amount = 2
+description = "Holing a putt from 8+ paces wins 2 gold."
 
 [resource]
-script = ExtResource("2_pfwgm")
+script = ExtResource("3_w7r5n")
 id = &"core:dagger_putter"
 display_name = "Dagger putter"
 tags = Array[StringName]([&"club", &"dagger", &"putter", &"soft_swing"])
@@ -12,4 +22,5 @@ power_min = 1
 power_max = 30
 accuracy = 80
 price = 4
+effects = Array[ExtResource("1_pfwgm")]([SubResource("Resource_pgjdx")])
 color = Color(0.4, 0.55, 0.75, 1)

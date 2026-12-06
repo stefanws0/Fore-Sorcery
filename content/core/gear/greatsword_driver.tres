@@ -1,10 +1,19 @@
 [gd_resource type="Resource" script_class="GearDef" format=3]
 
-[ext_resource type="Script" path="res://logic/gear_effect.gd" id="1_p4q5b"]
-[ext_resource type="Script" path="res://logic/gear_def.gd" id="2_xhryv"]
+[ext_resource type="Script" path="res://logic/gear_effect.gd" id="1_xhryv"]
+[ext_resource type="Script" path="res://logic/effects/trigger_effect.gd" id="2_o6sx3"]
+[ext_resource type="Script" path="res://logic/gear_def.gd" id="3_twuhy"]
+
+[sub_resource type="Resource" id="Resource_erhvs"]
+script = ExtResource("2_o6sx3")
+listens_to = &"self"
+chance = 25
+action = &"crit"
+amount = 40
+description = "25% chance to CRIT: the drive flies 40 paces further."
 
 [resource]
-script = ExtResource("2_xhryv")
+script = ExtResource("3_twuhy")
 id = &"core:greatsword_driver"
 display_name = "Greatsword driver"
 cells = Array[Vector2i]([Vector2i(0, 0), Vector2i(0, 1), Vector2i(0, 2)])
@@ -13,4 +22,5 @@ power_min = 200
 power_max = 240
 accuracy = 60
 price = 8
+effects = Array[ExtResource("1_xhryv")]([SubResource("Resource_erhvs")])
 color = Color(0.75, 0.3, 0.3, 1)

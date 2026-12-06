@@ -17,45 +17,59 @@ func _init(p_rng: RandomNumberGenerator = null, p_rules: HoleRules = null) -> vo
 
 
 func play(sheet: StatSheet, hole: Hole) -> Array[ShotEvent]:
+	var g := Golfer.new(sheet, rng)
+	g.start(hole)
 	var events: Array[ShotEvent] = []
-	var remaining: int = hole.length
-	var lie: StringName = &"tee"
-	var strokes: int = 0
-	var splashed: Array[ClubStats] = []
-	while true:
-		if strokes >= rules.max_strokes:
-			var up := ShotEvent.new()
-			up.kind = ShotEvent.Kind.PICKED_UP
-			up.stroke = strokes
-			up.from_remaining = remaining
-			up.to_remaining = remaining
-			up.text = "Picks the ball up after %d strokes." % strokes
-			events.append(up)
-			break
-		var e: ShotEvent
-		if lie == Hole.GREEN:
-			e = _putt(sheet, remaining)
-		else:
-			e = _shot(sheet, hole, remaining, lie, splashed)
-		strokes += 1
-		if e.kind == ShotEvent.Kind.WATER:
-			strokes += rules.water_penalty_strokes
-			for c: ClubStats in sheet.clubs:
-				if c.gear.def.id == e.club_id:
-					splashed.append(c)
-		else:
-			splashed.clear()
-		e.stroke = strokes
-		events.append(e)
-		remaining = e.to_remaining
-		lie = e.lie_after
-		if remaining == 0:
-			var done := ShotEvent.new()
-			done.kind = ShotEvent.Kind.HOLED
-			done.stroke = strokes
-			done.text = "In the cup in %d." % strokes
-			events.append(done)
-			break
+	while not g.done:
+		events.append_array(step(g, hole))
+	return events
+
+
+## Plays one stroke for `g` (plus whatever triggers it sets off) and returns
+## the events. Duels call this alternately for both golfers.
+func step(g: Golfer, hole: Hole) -> Array[ShotEvent]:
+	var events: Array[ShotEvent] = []
+	if g.strokes >= rules.max_strokes:
+		var up := ShotEvent.new()
+		up.kind = ShotEvent.Kind.PICKED_UP
+		up.actor = g.actor
+		up.stroke = g.strokes
+		up.from_remaining = g.remaining
+		up.to_remaining = g.remaining
+		up.text = "%s picks the ball up after %d strokes." % [g.display_name, g.strokes]
+		events.append(up)
+		g.done = true
+		return events
+	var e: ShotEvent
+	if g.lie == Hole.GREEN:
+		e = _putt(g, events)
+	else:
+		e = _shot(g, hole, events)
+	e.actor = g.actor
+	g.strokes += 1
+	if e.kind == ShotEvent.Kind.WATER:
+		g.strokes += rules.water_penalty_strokes
+		for c: ClubStats in g.sheet.clubs:
+			if c.gear.def.id == e.club_id:
+				g.splashed.append(c)
+	else:
+		g.splashed.clear()
+	e.stroke = g.strokes
+	events.append(e)
+	events.append_array(g.after_shot)
+	g.after_shot.clear()
+	if g.engine != null:
+		g.take_result(g.engine.count_stroke(), events)
+	g.remaining = e.to_remaining
+	g.lie = e.lie_after
+	if g.remaining == 0:
+		var done := ShotEvent.new()
+		done.kind = ShotEvent.Kind.HOLED
+		done.actor = g.actor
+		done.stroke = g.strokes
+		done.text = "%s: in the cup in %d." % [g.display_name, g.strokes] if g.engine != null else "In the cup in %d." % g.strokes
+		events.append(done)
+		g.done = true
 	return events
 
 
@@ -128,16 +142,26 @@ func _landing_zone(c: ClubStats, power: int, remaining: int, hole: Hole, lie: St
 	return hole.zone_for_remaining(left)
 
 
-func _shot(sheet: StatSheet, hole: Hole, remaining: int, lie: StringName, splashed: Array[ClubStats]) -> ShotEvent:
-	var club: ClubStats = pick_club(sheet, remaining, hole, lie, splashed)
+func _shot(g: Golfer, hole: Hole, events: Array[ShotEvent]) -> ShotEvent:
+	var sheet: StatSheet = g.sheet
+	var remaining: int = g.remaining
+	var lie: StringName = g.lie
+	var club: ClubStats = pick_club(sheet, remaining, hole, lie, g.splashed)
 	var e := _event_for(club, remaining, lie)
 	if club == null:
 		e.text = "No club in the bag! A penalty stroke."
 		e.to_remaining = remaining
 		e.lie_after = lie
 		return e
+	var bonus: int = 0
+	var crit: bool = false
+	if g.engine != null:
+		var r: TriggerEngine.Result = g.engine.fire(&"swing", club.gear)
+		g.take_result(r, events)
+		bonus = r.carry + g.engine.take_carry_bonus(club.gear)
+		crit = r.crit
 	var target: int = absi(remaining)
-	var rolled: int = rng.randi_range(club.power_min, club.power_max)
+	var rolled: int = rng.randi_range(club.power_min, club.power_max) + bonus
 	if lie == Hole.ROUGH and not club.has_flag(&"ignore_rough"):
 		rolled = rolled * (100 - rules.rough_penalty_percent) / 100
 	if not club.has_flag(&"ignore_wind"):
@@ -152,6 +176,13 @@ func _shot(sheet: StatSheet, hole: Hole, remaining: int, lie: StringName, splash
 	carry = maxi(carry, 1)
 	e.carry = carry
 	e.on_line = rng.randi_range(1, 100) <= club.accuracy
+	var saved: bool = false
+	if not e.on_line and g.engine != null:
+		var r: TriggerEngine.Result = g.engine.fire(&"miss", club.gear)
+		g.take_result(r, events)
+		if r.saved:
+			e.on_line = true
+			saved = true
 	# shots always travel toward the cup, from either side
 	var new_remaining: int = remaining - carry if remaining > 0 else remaining + carry
 	var zone: StringName = hole.zone_for_remaining(new_remaining)
@@ -164,17 +195,23 @@ func _shot(sheet: StatSheet, hole: Hole, remaining: int, lie: StringName, splash
 		e.to_remaining = remaining
 		e.lie_after = lie
 		e.text = "%s, %d paces... into the water! +%d stroke, replays from the same spot." % [club.display_name(), carry, rules.water_penalty_strokes]
+		if g.engine != null:
+			g.take_result(g.engine.fire(&"water", club.gear), g.after_shot)
 		return e
 	e.to_remaining = new_remaining
 	e.lie_after = zone
-	var how: String = "eases it" if eased else "hits it"
+	var how: String = "eases it" if eased else ("CRITS it" if crit else "hits it")
 	var where: String = "into the cup!" if new_remaining == 0 else "to the %s, %d left" % [zone, absi(new_remaining)]
 	var line: String = "" if e.on_line or new_remaining == 0 else " Off line."
+	if saved:
+		line = " Saved from going off line."
 	e.text = "%s: %s %d paces %s%s" % [club.display_name(), how, carry, where, line]
 	return e
 
 
-func _putt(sheet: StatSheet, remaining: int) -> ShotEvent:
+func _putt(g: Golfer, events: Array[ShotEvent]) -> ShotEvent:
+	var sheet: StatSheet = g.sheet
+	var remaining: int = g.remaining
 	var club: ClubStats = sheet.putter()
 	var chance: int
 	if club != null:
@@ -195,6 +232,8 @@ func _putt(sheet: StatSheet, remaining: int) -> ShotEvent:
 	if e.on_line:
 		e.to_remaining = 0
 		e.text = "%s: rolls it in from %d." % [putter_name, absi(remaining)]
+		if g.engine != null and club != null:
+			g.take_result(g.engine.fire(&"holed", club.gear, absi(remaining)), g.after_shot)
 	else:
 		e.to_remaining = TAP_IN
 		e.text = "%s: lips out from %d, leaves a tap-in." % [putter_name, absi(remaining)]

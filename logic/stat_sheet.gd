@@ -13,6 +13,7 @@ const PERCENT_STATS: Array[StringName] = [&"power_percent"]
 const TAG_FLAGS: Dictionary[StringName, StringName] = {
 	&"rough_proof": &"ignore_rough",
 	&"soft_swing": &"soft_swing",
+	&"over_water": &"over_water",
 }
 
 ## Clubs in the bag, in grid order.

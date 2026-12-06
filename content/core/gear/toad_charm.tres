@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="GearDef" format=3]
+
+[ext_resource type="Script" path="res://logic/gear_effect.gd" id="1_vduyv"]
+[ext_resource type="Script" path="res://logic/effects/trigger_effect.gd" id="2_yx87n"]
+[ext_resource type="Script" path="res://logic/gear_def.gd" id="3_5kg1r"]
+
+[sub_resource type="Resource" id="Resource_c4m0m"]
+script = ExtResource("2_yx87n")
+required_tag = &"club"
+chance = 30
+amount = 20
+description = "30%: a touching club's shot leaps 20 paces further."
+
+[resource]
+script = ExtResource("3_5kg1r")
+id = &"core:toad_charm"
+display_name = "Toad charm"
+kind = 1
+tags = Array[StringName]([&"charm"])
+effects = Array[ExtResource("1_vduyv")]([SubResource("Resource_c4m0m")])
+color = Color(0.45, 0.7, 0.3, 1)

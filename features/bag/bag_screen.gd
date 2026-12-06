@@ -25,9 +25,11 @@ func setup(p_run_state: RunState) -> void:
 func _ready() -> void:
 	_seed_label.text = "Seed %d" % run_state.run_seed
 	_gold_label.text = "%d gold" % run_state.gold
+	if run_state.rival != null:
+		(get_node(^"%RivalBagView") as BagView).setup(run_state.rival_bag, run_state.rival.display_name + "'s bag", run_state.rival.color)
 	run_state.bag.changed.connect(_on_bag_changed)
 	_grid.message.connect(_show_message)
-	_play.pressed.connect(func() -> void: navigate.emit(&"hole"))
+	_play.pressed.connect(func() -> void: navigate.emit(&"duel"))
 	_refresh_clubs()
 
 
@@ -38,20 +40,50 @@ func _on_bag_changed() -> void:
 	_refresh_clubs()
 
 
-## The final club numbers after every boost, so the effect of a move is
-## visible straight away.
+## Every packed piece with what it does and what it works with right now,
+## so the effect of a move is visible straight away.
 func _refresh_clubs() -> void:
-	var sheet: StatSheet = StatSheet.resolve(run_state.bag)
+	var bag: Bag = run_state.bag
 	var lines: PackedStringArray = []
-	for c: ClubStats in sheet.clubs:
-		lines.append(c.describe())
+	var ordered: Array[GearInstance] = bag.pieces()
+	ordered.sort_custom(Bag._grid_order)
+	for g: GearInstance in ordered:
+		var what: PackedStringArray = []
+		if g.def.is_club() and not g.def.has_tag(&"putter"):
+			what.append("%d-%d paces, %d%%" % [g.def.power_min, g.def.power_max, g.def.accuracy])
+		for e: GearEffect in g.def.effects:
+			if e != null and e.describe() != "":
+				what.append(e.describe())
+		var links: Array[GearInstance] = bag.effect_preview(g).boosted_targets()
+		var with_text: String = ""
+		if not links.is_empty():
+			var names: PackedStringArray = []
+			for l: GearInstance in links:
+				names.append(l.def.display_name)
+			with_text = "   [works with: %s]" % ", ".join(names)
+		elif TriggerEffect.has_trigger(g.def) and _needs_neighbour(g):
+			with_text = "   [touching nothing it works with]"
+		lines.append("%s: %s%s" % [g.def.display_name, " ".join(what), with_text])
 	if lines.is_empty():
-		lines.append("No clubs packed. Only gear in the bag counts.")
-	elif sheet.putter() == null:
-		lines.append("No putter packed: putts hole out at half a club's accuracy.")
+		lines.append("Nothing packed. Only gear in the bag counts.")
 	_clubs.text = "\n".join(lines)
-	_play.text = "Play hole %d  (%s)" % [run_state.hole_index + 1, run_state.hole(run_state.hole_index).describe()]
-	_play.disabled = sheet.long_clubs().is_empty()
+	var hole: Hole = run_state.hole(run_state.hole_index)
+	_play.text = "Tee off vs %s  ·  hole %d of %d  ·  stake %d" % [run_state.rival.display_name, run_state.hole_index + 1,
+			run_state.holes_in_match(), run_state.stake()] if run_state.rival != null else "Play hole %d" % (run_state.hole_index + 1)
+	if run_state.rival == null:
+		_play.disabled = StatSheet.resolve(bag).long_clubs().is_empty()
+		return
+	(get_node(^"%HoleInfo") as Label).text = "Next hole: %s.   %s: %d gold.   %s %s" % [hole.describe(),
+			run_state.rival.display_name, run_state.rival_gold, run_state.rival.display_name, run_state.rival.rule_text]
+	_play.disabled = StatSheet.resolve(bag).long_clubs().is_empty()
+
+
+func _needs_neighbour(g: GearInstance) -> bool:
+	for e: GearEffect in g.def.effects:
+		var t := e as TriggerEffect
+		if t != null and t.listens_to == &"touching":
+			return true
+	return false
 
 
 func _show_message(text: String) -> void:

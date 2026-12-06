@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://features/bag/bag_screen.gd" id="1"]
 [ext_resource type="PackedScene" path="res://features/bag/bag_grid.tscn" id="2"]
 [ext_resource type="Script" path="res://features/bag/gear_tray.gd" id="3"]
+[ext_resource type="Script" path="res://features/duel/bag_view.gd" id="4"]
 
 [node name="BagScreen" type="Control"]
 layout_mode = 3
@@ -32,14 +33,14 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 24
+theme_override_constants/margin_top = 16
 theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_bottom = 12
 
 [node name="Rows" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 8
 
 [node name="Header" type="HBoxContainer" parent="Margin/Rows"]
 layout_mode = 2
@@ -95,6 +96,13 @@ mouse_filter = 2
 layout_mode = 2
 text = "Not packed (drop here to unpack)"
 
+[node name="RivalBagView" type="Control" parent="Margin/Rows/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(230, 210)
+layout_mode = 2
+size_flags_vertical = 0
+script = ExtResource("4")
+
 [node name="TrayPieces" type="HFlowContainer" parent="Margin/Rows/Body/GearTray/TrayRows"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -106,12 +114,22 @@ theme_override_constants/v_separation = 12
 [node name="ClubsTitle" type="Label" parent="Margin/Rows"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
-text = "Clubs in the bag"
+text = "Packed gear"
 
 [node name="ClubsLabel" type="Label" parent="Margin/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_font_sizes/font_size = 13
 modulate = Color(1, 1, 1, 0.85)
+autowrap_mode = 3
+text = "-"
+
+[node name="HoleInfo" type="Label" parent="Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+modulate = Color(0.8, 0.7, 1, 0.9)
+autowrap_mode = 3
 text = "-"
 
 [node name="Footer" type="HBoxContainer" parent="Margin/Rows"]
