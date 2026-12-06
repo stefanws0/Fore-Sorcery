@@ -63,8 +63,10 @@ static func strokes_of(events: Array[ShotEvent]) -> int:
 	return 0 if events.is_empty() else events[events.size() - 1].stroke
 
 
-## The club whose distance best fits what is left: among clubs that can
-## reach, the one whose average is closest; if none can reach, the longest.
+## The club that should leave the ball closest to the cup. Soft-swing clubs
+## (tag soft_swing) can ease off, so any of them that reaches counts as a
+## perfect fit; power clubs always swing full, so they are judged by how far
+## their average shot ends from the cup, short or long.
 ## The golfer avoids clubs that would likely end in water (lays up short of
 ## the hazard instead) and never repeats a club that just splashed from this
 ## spot. Risky clubs are only used when nothing else is left.
@@ -84,14 +86,22 @@ func pick_club(sheet: StatSheet, remaining: int, hole: Hole = null, lie: StringN
 
 static func _best_fit(candidates: Array[ClubStats], distance: int) -> ClubStats:
 	var best: ClubStats = null
-	var longest: ClubStats = null
+	var best_score: int = 0
 	for c: ClubStats in candidates:
-		if longest == null or c.power_max > longest.power_max:
-			longest = c
-		if c.power_max >= distance:
-			if best == null or absi(c.average_power() - distance) < absi(best.average_power() - distance):
-				best = c
-	return best if best != null else longest
+		var score: int = HoleSim.expected_leftover(c, distance)
+		var closer: bool = best != null and score == best_score \
+				and absi(c.average_power() - distance) < absi(best.average_power() - distance)
+		if best == null or score < best_score or closer:
+			best = c
+			best_score = score
+	return best
+
+
+## How far from the cup an average shot with `c` should end.
+static func expected_leftover(c: ClubStats, distance: int) -> int:
+	if c.can_ease() and c.power_max >= distance:
+		return 0
+	return absi(distance - c.average_power())
 
 
 ## True when at least two of the club's short, average and long shots
@@ -112,7 +122,7 @@ func _landing_zone(c: ClubStats, power: int, remaining: int, hole: Hole, lie: St
 		carry = carry * (100 - rules.rough_penalty_percent) / 100
 	if not c.has_flag(&"ignore_wind"):
 		carry += hole.wind
-	if carry >= absi(remaining):
+	if carry >= absi(remaining) and c.can_ease():
 		return Hole.GREEN  # eased onto the green
 	var left: int = remaining - carry if remaining > 0 else remaining + carry
 	return hole.zone_for_remaining(left)
@@ -134,7 +144,7 @@ func _shot(sheet: StatSheet, hole: Hole, remaining: int, lie: StringName, splash
 		rolled += hole.wind
 	var carry: int = rolled
 	var eased: bool = false
-	if rolled > target:
+	if rolled > target and club.can_ease():
 		# short chips land closer: never more than half the distance off
 		var ease: int = clampi(club.power_max * rules.ease_spread_percent / 100, 1, maxi(1, target / 2))
 		carry = target + rng.randi_range(-ease, ease)

@@ -26,6 +26,12 @@ func has_flag(flag: StringName) -> bool:
 	return flags.get(flag, false)
 
 
+## Soft-swing clubs ease off when a full swing would fly past the cup.
+## Power clubs (the greatsword) always swing full.
+func can_ease() -> bool:
+	return has_flag(&"soft_swing")
+
+
 func is_putter() -> bool:
 	return gear.def.has_tag(&"putter")
 

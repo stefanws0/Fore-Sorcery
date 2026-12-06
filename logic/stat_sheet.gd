@@ -12,6 +12,7 @@ const PERCENT_STATS: Array[StringName] = [&"power_percent"]
 ## Tags on a club that grant a flag by themselves.
 const TAG_FLAGS: Dictionary[StringName, StringName] = {
 	&"rough_proof": &"ignore_rough",
+	&"soft_swing": &"soft_swing",
 }
 
 ## Clubs in the bag, in grid order.

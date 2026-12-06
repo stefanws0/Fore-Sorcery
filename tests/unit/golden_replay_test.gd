@@ -15,7 +15,7 @@ func _bag() -> Bag:
 	driver.power_min = 200
 	driver.power_max = 240
 	driver.accuracy = 60
-	var wedge: GearDef = TestGear.club(&"t:wedge", TestGear.vertical(2), [&"club", &"rough_proof"])
+	var wedge: GearDef = TestGear.club(&"t:wedge", TestGear.vertical(2), [&"club", &"rough_proof", &"soft_swing"])
 	wedge.power_min = 60
 	wedge.power_max = 90
 	wedge.accuracy = 75

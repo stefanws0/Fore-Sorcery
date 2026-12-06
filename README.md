@@ -79,12 +79,15 @@ A window opens and you can watch it play. On Linux, run the same command under
 
 All numbers live in `content/core/hole_rules.tres`.
 
-1. The golfer picks the club whose distance best fits what is left, skipping
+1. The golfer picks the club that should leave the ball closest to the cup, skipping
    clubs that would likely land in water (laying up instead) and never repeating
    a club that just splashed from the same spot.
 2. Distance is a roll between the club's min and max, minus 25% out of the rough
-   (unless the club ignores rough), plus wind (unless it ignores wind). If that
-   would fly past the cup the golfer eases off and lands near it.
+   (unless the club ignores rough), plus wind (unless it ignores wind).
+   Soft-swing clubs (tag `soft_swing`: the mace, the dagger) ease off near the
+   cup instead of flying past. Power clubs like the greatsword always swing full
+   and can fly the green, so the golfer only takes them when their average shot
+   ends closest to the cup.
 3. An accuracy roll decides whether the ball holds its line; a miss drifts into
    the rough beside it.
 4. Water: one penalty stroke and the ball is played again from the same spot.

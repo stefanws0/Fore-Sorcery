@@ -2,10 +2,9 @@
   "1": [
     "hole 336 paces, wind +6",
     "1 SHOT driver 336>98 rough",
-    "2 SHOT driver 98>23 rough miss",
-    "3 SHOT wedge 23>1 green",
-    "4 PUTT putter 1>0 green",
-    "4 HOLED  0>0 "
+    "2 SHOT wedge 98>23 green",
+    "3 PUTT putter 23>0 green",
+    "3 HOLED  0>0 "
   ],
   "7": [
     "hole 317 paces, wind -8",
@@ -26,15 +25,16 @@
   "1234": [
     "hole 344 paces, wind +13",
     "1 SHOT driver 344>94 fairway",
-    "2 SHOT driver 94>-7 green",
-    "3 PUTT putter -7>0 green",
+    "2 SHOT wedge 94>7 green",
+    "3 PUTT putter 7>0 green",
     "3 HOLED  0>0 "
   ],
   "9001": [
     "hole 423 paces, wind +5",
     "1 SHOT driver 423>182 fairway",
-    "2 SHOT driver 182>-12 green",
-    "3 PUTT putter -12>0 green",
-    "3 HOLED  0>0 "
+    "2 SHOT driver 182>-74 rough",
+    "3 SHOT wedge -74>-7 green",
+    "4 PUTT putter -7>0 green",
+    "4 HOLED  0>0 "
   ]
 }
