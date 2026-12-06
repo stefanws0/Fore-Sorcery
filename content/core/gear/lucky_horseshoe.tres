@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="GearDef" format=3]
+
+[ext_resource type="Script" path="res://logic/gear_effect.gd" id="1_f2jfx"]
+[ext_resource type="Script" path="res://logic/effects/neighbour_stat_bonus.gd" id="2_x2f20"]
+[ext_resource type="Script" path="res://logic/gear_def.gd" id="3_njkxy"]
+
+[sub_resource type="Resource" id="Resource_xjna0"]
+script = ExtResource("2_x2f20")
+stat = &"accuracy"
+amount = 10
+description = "Clubs touching it gain 10% accuracy."
+
+[resource]
+script = ExtResource("3_njkxy")
+id = &"core:lucky_horseshoe"
+display_name = "Lucky horseshoe"
+kind = 1
+tags = Array[StringName]([&"charm"])
+price = 6
+effects = Array[ExtResource("1_f2jfx")]([SubResource("Resource_xjna0")])
+color = Color(0.85, 0.7, 0.25, 1)

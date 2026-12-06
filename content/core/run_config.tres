@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="RunConfig" format=3]
+
+[ext_resource type="Script" path="res://logic/run_config.gd" id="1_36nfu"]
+
+[resource]
+script = ExtResource("1_36nfu")
+starting_gear = Array[StringName]([&"core:greatsword_driver", &"core:mace_wedge", &"core:dagger_putter", &"core:whetstone", &"core:lucky_horseshoe"])
