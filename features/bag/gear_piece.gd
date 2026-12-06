@@ -83,8 +83,17 @@ func _draw() -> void:
 		draw_rect(r, gear.def.color)
 		if highlight != Highlight.NONE:
 			draw_rect(r, HIGHLIGHT_COLORS[highlight], false, 3.0)
-	var first: Vector2 = Vector2(shape[0] * CELL)
+	var first: Vector2 = Vector2(_label_cell(shape) * CELL)
 	draw_multiline_string(font, first + Vector2(7, 18), gear.def.display_name, HORIZONTAL_ALIGNMENT_LEFT, CELL - 12, 11, 3, Color.WHITE)
+
+
+## The top-left-most cell of the shape, where the name goes.
+static func _label_cell(shape: Array[Vector2i]) -> Vector2i:
+	var best: Vector2i = shape[0]
+	for c: Vector2i in shape:
+		if c.y < best.y or (c.y == best.y and c.x < best.x):
+			best = c
+	return best
 
 
 func _gui_input(event: InputEvent) -> void:

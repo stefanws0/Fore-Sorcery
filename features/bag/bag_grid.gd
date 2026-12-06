@@ -51,6 +51,10 @@ func can_accept(local_pos: Vector2, piece: GearPiece) -> bool:
 	var anchor: Vector2i = anchor_for(local_pos, piece)
 	_preview_cells = bag.cells_for(piece.gear, anchor)
 	_preview_ok = bag.fits(piece.gear, anchor)
+	if _preview_ok:
+		_show_links(piece.gear, anchor)
+	else:
+		_clear_links()
 	_overlay.queue_redraw()
 	return _preview_ok
 
@@ -63,7 +67,11 @@ func accept(local_pos: Vector2, piece: GearPiece) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_DRAG_END:
+		# Godot never calls _drop_data for a refused drop, so say why here.
+		if not _preview_cells.is_empty() and not _preview_ok and not get_viewport().gui_is_drag_successful():
+			message.emit("That does not fit there.")
 		_clear_preview()
+		_clear_links()
 
 
 func _clear_preview() -> void:
@@ -89,18 +97,28 @@ func _draw_overlay() -> void:
 
 
 func _on_hover_started(piece: GearPiece) -> void:
-	var hovered: GearInstance = piece.gear
-	var gives: Array[GearInstance] = bag.effect_preview(hovered).boosted_targets()
-	var touching: Array[GearInstance] = bag.neighbours_of(hovered)
+	if get_viewport().gui_is_dragging():
+		return  # while dragging, the drop preview owns the highlights
+	_show_links(piece.gear, piece.gear.cell)
+
+
+## Outlines every packed piece by how `gear` relates to it when placed at
+## `anchor`: the hover view for a packed piece, the drop preview for a
+## dragged one.
+func _show_links(gear: GearInstance, anchor: Vector2i) -> void:
+	var links: Dictionary = bag.links_at(gear, anchor)
+	var boosts: Array[GearInstance] = links["boosts"]
+	var boosted_by: Array[GearInstance] = links["boosted_by"]
+	var touching: Array[GearInstance] = links["touching"]
 	for node: Node in _pieces.get_children():
 		var p := node as GearPiece
 		if p == null:
 			continue
-		if p == piece:
+		if p.gear == gear:
 			p.highlight = GearPiece.Highlight.SOURCE
-		elif gives.has(p.gear):
+		elif boosts.has(p.gear):
 			p.highlight = GearPiece.Highlight.BOOSTS
-		elif touching.has(p.gear) and bag.effect_preview(p.gear).boosted_targets().has(hovered):
+		elif boosted_by.has(p.gear):
 			p.highlight = GearPiece.Highlight.BOOSTED_BY
 		elif touching.has(p.gear):
 			p.highlight = GearPiece.Highlight.TOUCHING
@@ -109,6 +127,12 @@ func _on_hover_started(piece: GearPiece) -> void:
 
 
 func _on_hover_ended(_piece: GearPiece) -> void:
+	if get_viewport().gui_is_dragging():
+		return
+	_clear_links()
+
+
+func _clear_links() -> void:
 	for node: Node in _pieces.get_children():
 		var p := node as GearPiece
 		if p != null:
