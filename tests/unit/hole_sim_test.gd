@@ -9,7 +9,7 @@ var putter: GearInstance
 func before_test() -> void:
 	bag = Bag.new(5, 4)
 	driver = GearInstance.new(_club(&"t:driver", 200, 240, 60, [&"club", &"bladed"], TestGear.vertical(3)))
-	wedge = GearInstance.new(_club(&"t:wedge", 60, 90, 75, [&"club", &"rough_proof"], TestGear.vertical(2)))
+	wedge = GearInstance.new(_club(&"t:wedge", 60, 90, 75, [&"club", &"rough_proof", &"soft_swing"], TestGear.vertical(2)))
 	putter = GearInstance.new(_club(&"t:putter", 1, 30, 80, [&"club", &"putter"], [Vector2i.ZERO]))
 	bag.place(driver, Vector2i(0, 0))
 	bag.place(wedge, Vector2i(3, 0))
@@ -152,3 +152,27 @@ func test_pick_club_best_fit() -> void:
 	assert_that(sim.pick_club(sheet, 400).gear).is_same(driver)   # nothing reaches: longest
 	assert_that(sim.pick_club(sheet, 75).gear).is_same(wedge)
 	assert_that(sim.pick_club(sheet, 210).gear).is_same(driver)
+
+
+func test_power_clubs_can_fly_the_green() -> void:
+	# 215 left: the driver (avg 220) is the best fit and always swings full
+	var flew_past: bool = false
+	for seed: int in range(60):
+		var events: Array[ShotEvent] = HoleSim.new(_rng(seed)).play(StatSheet.resolve(bag), _hole(215))
+		if events[0].club_id == &"t:driver" and events[0].to_remaining < -20:
+			flew_past = true
+	assert_bool(flew_past).is_true()
+
+
+func test_soft_swing_clubs_ease_onto_the_green() -> void:
+	# 40 left: the wedge eases off instead of flying 60-90 paces
+	for seed: int in range(40):
+		var events: Array[ShotEvent] = HoleSim.new(_rng(seed)).play(StatSheet.resolve(bag), _hole(40))
+		assert_that(events[0].club_id).is_equal(&"t:wedge")
+		assert_int(absi(events[0].to_remaining)).is_less_equal(20)
+
+
+func test_mid_range_gap_prefers_two_wedges_over_a_long_miss() -> void:
+	var sim := HoleSim.new(_rng(1))
+	# 130 left: driver avg 220 would end 90 past, wedge avg 75 ends 55 short
+	assert_that(sim.pick_club(StatSheet.resolve(bag), 130).gear).is_same(wedge)

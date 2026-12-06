@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RivalDef" format=3]
+
+[ext_resource type="Script" path="res://logic/rival_def.gd" id="1_8m51h"]
+
+[resource]
+script = ExtResource("1_8m51h")
+id = &"core:bog_witch"
+display_name = "The Bog Witch"
+color = Color(0.62, 0.42, 0.85, 1)
+rule = &"flood"
+rule_text = "floods a stretch of fairway. Her crossbow flies over water."
+bag_layout = PackedStringArray("core:bog_staff@0,0", "core:toad_charm@1,1", "core:crossbow@2,0", "core:mace_wedge@4,0", "core:hex_doll@0,3", "core:cauldron@1,3", "core:dagger_putter@4,3")

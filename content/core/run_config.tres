@@ -4,4 +4,4 @@
 
 [resource]
 script = ExtResource("1_36nfu")
-starting_gear = Array[StringName]([&"core:greatsword_driver", &"core:mace_wedge", &"core:dagger_putter", &"core:whetstone", &"core:lucky_horseshoe"])
+starting_gear = Array[StringName]([&"core:greatsword_driver", &"core:mace_wedge", &"core:dagger_putter", &"core:whetstone", &"core:lucky_horseshoe", &"core:gamblers_coin", &"core:ember_rune"])

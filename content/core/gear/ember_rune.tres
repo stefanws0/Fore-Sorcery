@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GearDef" format=3]
+
+[ext_resource type="Script" path="res://logic/gear_effect.gd" id="1_i4kin"]
+[ext_resource type="Script" path="res://logic/effects/trigger_effect.gd" id="2_wlg6b"]
+[ext_resource type="Script" path="res://logic/gear_def.gd" id="3_llmhw"]
+
+[sub_resource type="Resource" id="Resource_uqqyy"]
+script = ExtResource("2_wlg6b")
+trigger = &"neighbour_fired"
+action = &"boost_next"
+amount = 12
+description = "Whenever a touching piece fires, the ball flies 12 paces further."
+
+[resource]
+script = ExtResource("3_llmhw")
+id = &"core:ember_rune"
+display_name = "Ember rune"
+kind = 1
+tags = Array[StringName]([&"charm", &"rune"])
+price = 7
+effects = Array[ExtResource("1_i4kin")]([SubResource("Resource_uqqyy")])
+color = Color(0.95, 0.45, 0.2, 1)

@@ -8,11 +8,13 @@ extends Node
 const GEAR_DIR := "res://content/core/gear"
 const RUN_CONFIG_PATH := "res://content/core/run_config.tres"
 const HOLE_RULES_PATH := "res://content/core/hole_rules.tres"
+const RIVAL_DIR := "res://content/core/rivals"
 
 var run_config: RunConfig
 var hole_rules: HoleRules
 var _gear: Dictionary[StringName, GearDef] = {}
 var _gear_ids: Array[StringName] = []
+var _rivals: Dictionary[StringName, RivalDef] = {}
 
 
 func _ready() -> void:
@@ -30,6 +32,12 @@ func reload() -> void:
 			continue
 		_gear[def.id] = def
 		_gear_ids.append(def.id)
+	_rivals.clear()
+	for file: String in ResourceLoader.list_directory(RIVAL_DIR):
+		if file.ends_with(".tres") or file.ends_with(".res"):
+			var r := load(RIVAL_DIR + "/" + file) as RivalDef
+			if r != null:
+				_rivals[r.id] = r
 
 
 func gear(id: StringName) -> GearDef:
@@ -42,3 +50,10 @@ func gear(id: StringName) -> GearDef:
 ## All gear ids, sorted. Seeded draws must use this order.
 func gear_ids() -> Array[StringName]:
 	return _gear_ids.duplicate()
+
+
+func rival(id: StringName) -> RivalDef:
+	if not _rivals.has(id):
+		push_error("ContentDB: unknown rival %s" % id)
+		return null
+	return _rivals[id]

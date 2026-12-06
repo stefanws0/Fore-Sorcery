@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="GearDef" format=3]
+
+[ext_resource type="Script" path="res://logic/gear_effect.gd" id="1_pfonu"]
+[ext_resource type="Script" path="res://logic/effects/trigger_effect.gd" id="2_jjdlq"]
+[ext_resource type="Script" path="res://logic/gear_def.gd" id="3_o0bto"]
+
+[sub_resource type="Resource" id="Resource_v17im"]
+script = ExtResource("2_jjdlq")
+trigger = &"rival_miss"
+listens_to = &"any"
+action = &"steal"
+amount = 1
+description = "Whenever the other golfer misses, steal 1 gold."
+
+[resource]
+script = ExtResource("3_o0bto")
+id = &"core:hex_doll"
+display_name = "Hex doll"
+kind = 1
+tags = Array[StringName]([&"charm", &"hex"])
+price = 6
+effects = Array[ExtResource("1_pfonu")]([SubResource("Resource_v17im")])
+color = Color(0.6, 0.3, 0.55, 1)

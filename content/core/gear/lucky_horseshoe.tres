@@ -1,14 +1,16 @@
 [gd_resource type="Resource" script_class="GearDef" format=3]
 
 [ext_resource type="Script" path="res://logic/gear_effect.gd" id="1_f2jfx"]
-[ext_resource type="Script" path="res://logic/effects/neighbour_stat_bonus.gd" id="2_x2f20"]
+[ext_resource type="Script" path="res://logic/effects/trigger_effect.gd" id="2_x2f20"]
 [ext_resource type="Script" path="res://logic/gear_def.gd" id="3_njkxy"]
 
 [sub_resource type="Resource" id="Resource_xjna0"]
 script = ExtResource("2_x2f20")
-stat = &"accuracy"
-amount = 10
-description = "Clubs touching it gain 10% accuracy."
+trigger = &"miss"
+required_tag = &"club"
+once_per_hole = true
+action = &"save"
+description = "Once per hole, a touching club's miss holds its line."
 
 [resource]
 script = ExtResource("3_njkxy")

@@ -18,6 +18,16 @@ func _init(p_source: GearInstance = null, p_neighbours: Array[GearInstance] = []
 	neighbours = p_neighbours
 
 
+## Pieces this effect works with that are not stat bonuses (a trigger that
+## listens to them). Shown as "boosts" when hovering, ignored by StatSheet.
+var links: Array[GearInstance] = []
+
+
+func add_link(target: GearInstance) -> void:
+	if not links.has(target):
+		links.append(target)
+
+
 func add_bonus(target: GearInstance, stat: StringName, amount: int) -> void:
 	bonuses.append({ "source": source, "target": target, "stat": stat, "amount": amount })
 
@@ -27,6 +37,9 @@ func boosted_targets() -> Array[GearInstance]:
 	var result: Array[GearInstance] = []
 	for b: Dictionary in bonuses:
 		var t: GearInstance = b["target"]
+		if not result.has(t):
+			result.append(t)
+	for t: GearInstance in links:
 		if not result.has(t):
 			result.append(t)
 	return result

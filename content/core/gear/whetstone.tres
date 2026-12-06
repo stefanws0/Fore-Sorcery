@@ -1,14 +1,15 @@
 [gd_resource type="Resource" script_class="GearDef" format=3]
 
 [ext_resource type="Script" path="res://logic/gear_effect.gd" id="1_sf2b4"]
-[ext_resource type="Script" path="res://logic/effects/neighbour_stat_bonus.gd" id="2_p1q6p"]
+[ext_resource type="Script" path="res://logic/effects/trigger_effect.gd" id="2_p1q6p"]
 [ext_resource type="Script" path="res://logic/gear_def.gd" id="3_8v4ta"]
 
 [sub_resource type="Resource" id="Resource_a8uk4"]
 script = ExtResource("2_p1q6p")
 required_tag = &"bladed"
-amount = 15
-description = "Bladed clubs touching it gain 15 paces."
+action = &"sharpen"
+amount = 8
+description = "Each swing of a touching blade sharpens it: +8 paces for the rest of the hole."
 
 [resource]
 script = ExtResource("3_8v4ta")
