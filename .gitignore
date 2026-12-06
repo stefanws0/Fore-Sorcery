@@ -1,0 +1,12 @@
+# Godot 4 cache and imported data (rebuilt on open, like Symfony's var/cache)
+.godot/
+/android/
+
+# gdUnit4 test reports
+/reports/
+/gdunit4_testadapter*/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.tmp
